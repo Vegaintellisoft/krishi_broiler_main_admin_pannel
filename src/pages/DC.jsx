@@ -14,6 +14,7 @@ import { IoCloseSharp } from 'react-icons/io5'
 import { useAuth } from '../auth/AuthContext'
 import { PDFDocument } from 'pdf-lib'
 import SearchableSelect, { SELECT_ALL_VALUE } from '../components/SearchableSelect'
+import { getActiveServerRoot } from '../config/serverHost'
 
 const DC = () => {
 
@@ -346,7 +347,7 @@ const DC = () => {
             pdfPath = pdfLink;
         }
         // Build correct URL using VITE_SERVER_URL origin (strip /api suffix)
-        const serverBase = import.meta.env.VITE_SERVER_URL?.replace(/\/api\/?$/, '');
+        const serverBase = getActiveServerRoot();
         const fullUrl = `${serverBase}${pdfPath}`;
 
         const response = await fetch(fullUrl, {
@@ -424,6 +425,35 @@ const DC = () => {
         const m = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
         return `${y}-${m}-${day}`;
+    };
+
+    // Helper: find the PO record for a DC (by po_id, then rr_no) from poList
+    const findPOForDC = (item) => {
+        if (!item || poList.length === 0) return null;
+        if (item.poId || item.po_id) {
+            const found = poList.find(p => p.id === (item.poId || item.po_id));
+            if (found) return found;
+        }
+        if (item.rr_no) {
+            const rr = String(item.rr_no).trim().toLowerCase();
+            const found = poList.find(p => p.rr_no && String(p.rr_no).trim().toLowerCase() === rr);
+            if (found) return found;
+        }
+        return null;
+    };
+
+    // Helper: PO date (YYYY-MM-DD) for a DC, from the item or its matching PO
+    const getPODateStr = (item) => {
+        if (!item) return null;
+        const raw = item.po_date || item.po?.po_date || findPOForDC(item)?.po_date;
+        return raw ? String(raw).slice(0, 10) : null;
+    };
+
+    // Helper: YYYY-MM-DD -> DD-MM-YYYY for display
+    const formatDisplayDate = (ymd) => {
+        if (!ymd) return '-';
+        const [y, m, d] = String(ymd).split('-');
+        return y && m && d ? `${d}-${m}-${y}` : ymd;
     };
 
     // Helper: get PO number from item or by matching rr_no/po_id from poList
@@ -569,7 +599,7 @@ const DC = () => {
         } catch {
             pdfPath = pdfLink;
         }
-        const serverBase = import.meta.env.VITE_SERVER_URL?.replace(/\/api\/?$/, '');
+        const serverBase = getActiveServerRoot();
         // Append unique timestamp and index to bypass any browser or proxy cache
         const cacheBuster = `_cb=${Date.now()}_${itemIndex}_${Math.floor(Math.random() * 100000)}`;
         const fullUrl = `${serverBase}${pdfPath}?${cacheBuster}`;
@@ -1313,7 +1343,9 @@ const DC = () => {
                         <thead className="font-poppins font-semibold bg-white sticky top-0 z-10">
                             <tr className="border-b">
                                 <th className="p-4 text-center text-sm text-black bg-white">S.No</th>
+                                <th className="p-4 text-center text-sm text-black bg-white">DC Date</th>
                                 <th className="p-4 text-center text-sm text-black bg-white">PO No</th>
+                                <th className="p-4 text-center text-sm text-black bg-white">PO Date</th>
                                 <th className="p-4 text-center text-sm text-black bg-white">RR No</th>
                                 <th className="p-4 text-center text-sm text-black bg-white">Token No</th>
                                 <th className="p-4 text-center text-sm text-black bg-white">Ship To</th>
@@ -1331,7 +1363,9 @@ const DC = () => {
                             {paginatedData.map((item, index) => (
                                 <tr key={index} className="hover:bg-gray-50 text-center">
                                     <td className="p-4 text-sm opacity-65">{startIndex + index + 1}</td>
+                                    <td className="p-4 text-sm opacity-65 whitespace-nowrap">{formatDisplayDate(getDCDateStr(item))}</td>
                                     <td className="p-4 text-sm opacity-65">{getPONumber(item)}</td>
+                                    <td className="p-4 text-sm opacity-65 whitespace-nowrap">{formatDisplayDate(getPODateStr(item))}</td>
                                     <td className="p-4 text-sm opacity-65">{item.rr_no}</td>
                                     <td className="p-4 text-sm opacity-65">{item.token_no}</td>
                                     <td className="p-4 text-sm opacity-65">{item.sap_name}</td>
@@ -1472,7 +1506,7 @@ const DC = () => {
                             {
                                 (paginatedData?.length <= 0 && !isLoading) &&
                                 <tr>
-                                    <td colSpan="10" className="py-10 text-center text-gray-500 text-sm">
+                                    <td colSpan="12" className="py-10 text-center text-gray-500 text-sm">
                                         No Data Available
                                     </td>
                                 </tr>
@@ -1480,7 +1514,7 @@ const DC = () => {
 
                             {isLoading && (
                                 <tr>
-                                    <td colSpan="10" className="py-10 text-center">
+                                    <td colSpan="12" className="py-10 text-center">
                                         <div className="flex justify-center items-center">
                                             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
                                         </div>

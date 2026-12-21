@@ -16,6 +16,7 @@ import ExcelExport from '../../utils/ExcelExport';
 import { RiSearchLine } from 'react-icons/ri';
 import { LuImport, LuRefreshCw } from 'react-icons/lu';
 import { FiUsers, FiFileText, FiLogIn, FiActivity, FiChevronDown, FiChevronUp, FiImage, FiExternalLink, FiDownload, FiX, FiAlertCircle, FiNavigation, FiMapPin } from 'react-icons/fi';
+import { getActiveServerRoot } from '../../config/serverHost';
 
 const BroilerDashBoard = () => {
   const [loading, setLoading] = useState(false);
@@ -40,8 +41,14 @@ const BroilerDashBoard = () => {
   const [loginDetailsError, setLoginDetailsError] = useState(null);
 
   // Filter states
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  // Default range: yesterday to today (local dates, YYYY-MM-DD)
+  const toLocalYMD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const [fromDate, setFromDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return toLocalYMD(d);
+  });
+  const [toDate, setToDate] = useState(() => toLocalYMD(new Date()));
   const [period, setPeriod] = useState('daily');
   const [searchText, setSearchText] = useState('');
   const [selectedReason, setSelectedReason] = useState('');
@@ -53,7 +60,7 @@ const BroilerDashBoard = () => {
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [imageError, setImageError] = useState(false);
 
-  const backendBaseUrl = (import.meta.env.VITE_SERVER_URL || 'http://localhost:4010/api').replace(/\/api\/?$/, '');
+  const backendBaseUrl = getActiveServerRoot();
 
   const normalizePhotosList = (raw, defaultName = 'photo.jpg') => {
     if (typeof raw === 'string') {
